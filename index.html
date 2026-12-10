@@ -91,6 +91,21 @@
   .footer-mark{ width:22px; height:22px; color:var(--muted-2); display:block; margin:36px auto 16px; }
   .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
 
+  /* ---------- npm release strip ---------- */
+  .release-banner{background:#191919; border-bottom:1px solid #42423f;}
+  .release-banner .wrap{
+    display:grid; grid-template-columns:minmax(0, 1fr) auto;
+    align-items:center; gap:12px; font-size:0.875rem; line-height:1.45;
+  }
+  .release-banner p{padding:10px 0; overflow-wrap:anywhere;}
+  .release-banner a{display:inline-block; text-decoration-color:currentColor;}
+  .release-dismiss{
+    display:grid; place-items:center; min-width:44px; min-height:44px;
+    border:0; background:transparent; color:var(--paper); cursor:pointer; font:inherit;
+    font-size:1.25rem;
+  }
+  .release-dismiss:hover{background:#2c2c2c;}
+
   /* ---------- titlebar ---------- */
   .titlebar{
     position:sticky;
@@ -493,6 +508,16 @@
   #commands {scroll-margin-top:72px}
 </style>
 
+<!-- Release checklist: run npm view decadra@latest version --registry=https://registry.npmjs.org
+     after publishing. Only set data-version if that output exactly matches the
+     intended stable release. Leave it empty to hide the strip. -->
+<section id="release-banner" class="release-banner" aria-label="npm release announcement" data-version="" hidden>
+  <div class="wrap">
+    <p><strong>Decadra <span id="release-version"></span> is out.</strong> <a id="release-link">View on npm</a></p>
+    <button class="release-dismiss" type="button" aria-label="Dismiss npm release announcement">×</button>
+  </div>
+</section>
+
 <div class="titlebar">
   <div class="wrap">
     <svg class="title-mark" viewBox="0 0 696 170" role="img" aria-label="Decadra" xmlns="http://www.w3.org/2000/svg">
@@ -849,6 +874,24 @@
 </footer>
 
 <script>
+  (() => {
+    const banner = document.querySelector('#release-banner');
+    const version = banner.dataset.version;
+    if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version)) return;
+    const key = 'decadra.dismissed-npm-release';
+    try {
+      if (localStorage.getItem(key) === version) return;
+    } catch { /* Storage may be unavailable. Dismissal still works on this page. */ }
+    banner.querySelector('#release-version').textContent = version;
+    banner.querySelector('#release-link').href = 'https://www.npmjs.com/package/decadra/v/' + version;
+    banner.querySelector('button').addEventListener('click', () => {
+      try { localStorage.setItem(key, version); } catch { /* Current page only. */ }
+      banner.hidden = true;
+      document.querySelector('nav a[href]')?.focus();
+    });
+    banner.hidden = false;
+  })();
+
   (function(){
     try{
       var el = document.getElementById('clock');
